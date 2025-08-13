@@ -1,0 +1,99 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  username  String   @unique
+  password  String
+  firstName String?
+  lastName  String?
+  role      String   @default("STUDENT") // STUDENT or ADMIN
+  age       Int?
+  knowledge String?  // Knowledge level: BEGINNER, INTERMEDIATE, ADVANCED
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  dataEntries DataEntry[]
+  queries    Query[]
+  sessions   Session[]
+
+  @@map("users")
+}
+
+model Survey {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  type        String   // PLFS, HCES, etc.
+  year        Int
+  status      String   @default("DRAFT") // DRAFT, ACTIVE, ARCHIVED
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  dataEntries DataEntry[]
+  queries     Query[]
+
+  @@map("surveys")
+}
+
+model DataEntry {
+  id        String   @id @default(cuid())
+  surveyId  String
+  survey    Survey   @relation(fields: [surveyId], references: [id])
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  data      String   // JSON string
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("data_entries")
+}
+
+model Query {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  surveyId  String?
+  survey    Survey?  @relation(fields: [surveyId], references: [id])
+  sqlQuery  String
+  parameters String? // JSON string
+  result    String?  // JSON string
+  status    String   @default("PENDING") // PENDING, EXECUTING, COMPLETED, FAILED
+  executionTime Int?  // in milliseconds
+  createdAt DateTime @default(now())
+
+  @@map("queries")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@map("sessions")
+}
+
+model Analytics {
+  id        String   @id @default(cuid())
+  type      String   // AGE_DISTRIBUTION, KNOWLEDGE_DISTRIBUTION, etc.
+  data      String   // JSON string
+  filters   String?  // JSON string
+  createdAt DateTime @default(now())
+
+  @@map("analytics")
+}
